@@ -8,28 +8,29 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    AsyncStorage.getItem('user').then(stored => {
+    const loadUser = async () => {
+      const stored = await AsyncStorage.getItem('user');
       if (stored) {
         setUser(JSON.parse(stored));
       }
       setLoading(false);
-    });
+    };
+    loadUser();
   }, []);
 
-  useEffect(() => {
-    if (user) {
-      AsyncStorage.setItem('user', JSON.stringify(user));
-    } else {
-      AsyncStorage.removeItem('user');
-    }
-  }, [user]);
+  const login = async (username) => {
+    const newUser = { username };
+    setUser(newUser);
+    await AsyncStorage.setItem('user', JSON.stringify(newUser));
+  };
 
-  if (loading) {
-    return null;
-  }
+  const logout = async () => {
+    setUser(null);
+    await AsyncStorage.removeItem('user');
+  };
 
   return (
-    <AuthContext.Provider value={{ user, login: (username) => setUser({ username }), logout: () => setUser(null) }}>
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
@@ -37,6 +38,8 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used inside AuthProvider');
+  if (!context) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
   return context;
 }
